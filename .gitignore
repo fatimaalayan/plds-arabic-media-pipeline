@@ -65,4 +65,4 @@ tempCodeRunnerFile.py
 # Project Data (raw media & temp files)
 data/raw/
 data/audio/
-data/images/
+data/images/*.log
