@@ -1,86 +1,166 @@
-# PLDS Arabic Media Pipeline
+# PLDS Arabic Media Pipeline — Project 1
 
-> **Status:** In Progress — Lebanese University, *Programming Languages for Data Science (2026–2027)*  
-> **Instructor:** Dr. Hussein Hazimeh  
-> **Track:** Project 1 — Specialised Models Pipeline
+**Course:** Programming Languages for Data Science (2026–2027)  
+**Instructor:** Dr. Hussein Hazimeh  
+**University:** Lebanese University  
+**Project:** Project 1 — Specialised Models Pipeline (Text, Vision & Speech)  
+**Platform:** YouTube  
+**Topic:** Joe Hattab, an Arabic/Lebanese public figure (travel and documentary content). The topic was approved by the instructor.
 
-A modular Python pipeline that scrapes public Arabic/Lebanese social media data via Apify and analyses three modalities—text, images, and speech—using specialised pre-trained models, OOP/dataclasses, and reproducible CLI outputs.
+## Overview
 
----
+This is our code for Project 1. We use a separate model for each type of data:
 
-## Team
-* **Fatima Alayan**
-* **Qamar Khattab**
+- **Text:** Arabic BERT-family models for sentiment analysis and Named Entity Recognition (NER)
+- **Images:** YOLO for object detection, with Python classes for extracting attributes
+- **Speech:** Whisper for Arabic speech-to-text
 
-*(All team members contribute code via Git and track progress in the shared Notion workspace.)*
+## Tasks
 
----
+| Task | Description | Status |
+|---|---|---|
+| 1.1 | Text: Arabic sentiment analysis and NER with CAMeLBERT | Done — `src/text/arabert_pipeline.py` |
+| 1.2 | Vision: object detection and attribute extraction | In progress |
+| 1.3 | Speech: Arabic speech-to-text | In progress |
 
-## Pipeline Overview
+**Bonus:** We compare CAMeLBERT-DA with an AraBERT sentiment challenger model.
 
-1. **Data Acquisition (`Apify`)**
-   * Programmatic scraping using `apify-client`.
-   * Target minimums: **500+ comments** (`data/comments.csv`), **10+ images** with at least 3 distinct objects each (`data/images/`), and **5+ Arabic audio tracks** of 30s–5min (`data/audio/`).
-   * Text cleaning (empty/duplicate rows, URLs, emoji-only comments, Arabic normalisation) and username anonymisation (`user_001`, ...).
-2. **Text Analysis (`AraBERT`)**
-   * Sentiment classification (`positive` / `negative` / `neutral` with confidence scores) and Arabic Named Entity Recognition (`PER`, `LOC`, `ORG`).
-   * Saves results to `outputs/text_results.csv`, plots sentiment distribution, and lists the top 10 frequent entities per type.
-3. **Image Analysis (`YOLO` + Python OOP)**
-   * Detects 3 objects per image and computes 3 attributes in Python (`color`, `size`, `position`) alongside confidence and bounding box.
-   * Models detections as subclasses of a `@dataclass` base class `DetectedObject` with `__repr__` and `to_dict()`.
-   * Exports `outputs/image_objects.json` and annotated images to `outputs/annotated/`.
-4. **Speech-to-Text (`Whisper`)**
-   * Converts audio to 16 kHz mono and transcribes Arabic speech into UTF-8 files (`outputs/transcripts/<track_id>.txt`).
-   * Logs metadata (`track_id`, `duration_s`, `detected_language`, `model_size`, `processing_time_s`) to `outputs/transcripts.csv`.
-
----
-
-## Project Structure
+## Repository Structure
 
 ```text
 plds-arabic-media-pipeline/
-├── README.md
-├── requirements.txt
-├── .env.example
-├── run_pipeline.py
-├── data/
-│   ├── comments.csv
-│   ├── images/
-│   └── audio/
-├── src/
-│   ├── scraping/
-│   ├── text/
-│   ├── vision/
-│   └── speech/
-├── outputs/
-│   ├── text_results.csv
-│   ├── image_objects.json
-│   ├── annotated/
-│   ├── transcripts/
-│   ├── tables/
-│   └── figures/
-└── report/
+|-- README.md
+|-- requirements.txt
+|-- .env.example
+|-- .gitignore
+|-- data/
+|   |-- comments.csv          # 648 cleaned, anonymized Arabic comments
+|   |-- raw/                  # raw Apify CSVs (local only, gitignored)
+|   |-- images/               # 10 images for YOLO (local only, gitignored)
+|   `-- audio/                # 5 Arabic audio tracks (local only, gitignored)
+|-- src/
+|   |-- scraping/
+|   |   |-- scrape_youtube.py
+|   |   `-- merge_clean.py
+|   |-- text/
+|   |   `-- arabert_pipeline.py
+|   `-- ...
+`-- outputs/
+    |-- text_results.csv
+    |-- text_results_arabert_challenger.csv
+    |-- bonus_disagreements.csv
+    `-- figures/
 ```
 
----
+## Team & Roles
 
-## Setup & Requirements
+**Fatima Alayan**
 
-* **Python:** `>= 3.10`
-* **Secrets:** Never commit API keys to Git. Copy `.env.example` to `.env` and add your `APIFY_TOKEN` locally.
+- Set up the project and repository (`.gitignore`, `.env.example`, `requirements.txt`)
+- Collected the data with Apify (`src/scraping/scrape_youtube.py`)
+- Cleaned, normalized, deduplicated and anonymized the Arabic comments (`src/scraping/merge_clean.py`)
+- Built the Task 1.1 sentiment and NER pipeline with CAMeLBERT (`src/text/arabert_pipeline.py`)
+- Did the bonus comparison between CAMeLBERT-DA and the AraBERT challenger
+
+**Amar Khattab**
+
+- Worked with Fatima on the project workflow and documentation
+- Collected and prepared the 10-image dataset for the vision task (`data/images/`)
+
+## 1. Data Acquisition & Cleaning (Apify)
+
+Comments were collected in Python using `apify-client` and the `streamers/youtube-comments-scraper` actor.
+
+- **Videos / Shorts scraped (7):** `ad5_zfgCeW0`, `xyN1bmmNWBM`, `0KpeDhGL-HE`, `FYlU99NzkjQ`, `gaBOhioWsqU`, `rT17w0nRkn8`, `lDp9V9Y2TAI`
+- **Raw comments:** 1,750
+- **Arabic comments (≥ 2 Arabic characters):** 657
+- **Final cleaned and anonymized dataset:** 648 comments (`data/comments.csv`)
+
+**Processing steps (`src/scraping/merge_clean.py`):**
+
+- Deduplication by `comment_id` and by exact cleaned text
+- Removal of empty comments, URLs, and emoji/punctuation-only entries
+- Light Arabic normalization (removing diacritics and normalizing common letter variants)
+- Username anonymization (`user_001`, `user_002`, ...)
+- Output schema: `comment_id, post_id, date, likes, text, user_id` (UTF-8-SIG)
+
+## 2. Task 1.1 — Text Modelling (CAMeLBERT)
+
+- **Sentiment model:** `CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment`
+- **NER model:** `CAMeL-Lab/bert-base-arabic-camelbert-mix-ner` (PER, LOC, ORG, MISC)
+- **Parameters:** `batch_size=16`, `max_length=128` (sentiment), `max_length=512` (NER), truncation enabled, NER aggregation set to `first`.
+
+**Sentiment results (648 comments):**
+
+- Positive: 346 (avg confidence 0.898)
+- Negative: 176 (avg confidence 0.829)
+- Neutral: 126 (avg confidence 0.731)
+
+**Observed limitations:** 22 comments contain Latin script/Arabizi, and short or sarcastic comments tend to have lower confidence scores.
+
+**Saved outputs:**
+
+- `outputs/text_results.csv` (`comment_id, text, sentiment, sentiment_score, entities`)
+- `outputs/figures/sentiment_distribution.png`
+- `outputs/figures/top_10_entities_per_type.csv`
+- `outputs/figures/top_entities_{PER,LOC,ORG,MISC}.png`
+
+## 3. Bonus — Sentiment Model Comparison
+
+To evaluate an alternative specialized model on the same dataset:
+
+- **Primary model:** `CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment`
+- **Challenger model:** `randsalem/arabic-sentiment-compass-arabert`
+- **Agreement rate:** 71.91% (466 / 648), **Disagreements:** 182
+- **Distributions:**
+  - CAMeLBERT-DA: 346 positive / 176 negative / 126 neutral
+  - AraBERT challenger: 434 positive / 125 negative / 89 neutral
+
+**Saved outputs:**
+
+- `outputs/text_results_arabert_challenger.csv`
+- `outputs/bonus_disagreements.csv`
+- `outputs/figures/bonus_sentiment_comparison.png`
+
+**Colab notebook:** https://colab.research.google.com/drive/1A_-R_aEfbpiAIX-JlabZ5tBKRXb4_hEx?usp=sharing
+
+## 4. Tasks 1.2 & 1.3 — Vision & Speech
+
+- **Task 1.2 (Images / YOLO):** 10 images collected in `data/images/` (each with at least 3 distinct objects). Detection with YOLO, 3 attributes (`color`, `size`, `position`), and Python classes (`DetectedObject` + dynamically generated subclasses via `type()`) are being integrated into `src/vision/`.
+- **Task 1.3 (Speech / Whisper):** 5 Arabic audio tracks (30s–5min) prepared in `data/audio/`; conversion to 16 kHz mono and Whisper transcription are being integrated into `src/speech/`.
+
+## Setup & Running
 
 ```bash
-git clone [https://github.com/fatimaalayan/plds-arabic-media-pipeline.git](https://github.com/fatimaalayan/plds-arabic-media-pipeline.git)
-cd plds-arabic-media-pipeline
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env
 ```
 
-*(CLI commands, model versions, and fixed seeds will be updated here as each module is completed.)*
+Create a local `.env` file based on `.env.example` and add your `APIFY_TOKEN`. Never commit `.env` to Git.
 
----
+**Main commands:**
 
-## Integrity & AI Assistance
+```bash
+# Scrape comments from YouTube via Apify
+python src/scraping/scrape_youtube.py --urls "VIDEO_URL" --max-comments 250 --output data/raw/batch.csv
 
-* Public content only; platform terms respected; usernames anonymised.
-* **AI Tools Disclosure:** AI assistants are used as learning and documentation aids during development. All submitted code is reviewed, tested, and understood by both team members.
+# Merge, clean, normalize, and anonymize comments
+python src/scraping/merge_clean.py
+
+# Run CAMeLBERT sentiment and NER pipeline
+python src/text/arabert_pipeline.py
+```
+
+**Execution note:** Because downloading `torch` and Hugging Face weights locally was unstable due to slow internet, the heavy text inference was executed on Google Colab (T4 GPU) using the exact same `.py` modules from this repository, and the generated outputs were added back to the project.
+
+## Model Versions & Reproducibility
+
+- Text models: `CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment`, `CAMeL-Lab/bert-base-arabic-camelbert-mix-ner`
+- Challenger model: `randsalem/arabic-sentiment-compass-arabert`
+- Fixed preprocessing, batch size, truncation length, and deterministic anonymization mapping by sorted `comment_id`
+
+## AI Assistance / Acknowledgments
+
+We used AI assistants (Claude and ChatGPT) for model comparison research, code drafting and documentation review. The pipeline architecture, data collection, execution, validation, and interpretation of results were carried out by the team, and every member can explain the code and outputs. Only public YouTube content was collected, and all usernames were anonymized.
