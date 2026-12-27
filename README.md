@@ -20,8 +20,8 @@ This is our code for Project 1. We use a separate model for each type of data:
 | Task | Description | Status |
 |---|---|---|
 | 1.1 | Text: Arabic sentiment analysis and NER with CAMeLBERT | Done — `src/text/arabert_pipeline.py` |
-| 1.2 | Vision: object detection and attribute extraction | In progress |
-| 1.3 | Speech: Arabic speech-to-text | In progress |
+| 1.2 | Vision: object detection and attribute extraction | In progress (10 images collected) |
+| 1.3 | Speech: Arabic speech-to-text | Audio prep Done (5 WAV tracks) — Whisper transcription in progress |
 
 **Bonus:** We compare CAMeLBERT-DA with an AraBERT sentiment challenger model.
 
@@ -61,6 +61,7 @@ plds-arabic-media-pipeline/
 - Cleaned, normalized, deduplicated and anonymized the Arabic comments (`src/scraping/merge_clean.py`)
 - Built the Task 1.1 sentiment and NER pipeline with CAMeLBERT (`src/text/arabert_pipeline.py`)
 - Did the bonus comparison between CAMeLBERT-DA and the AraBERT challenger
+- Prepared the 5 Arabic audio tracks for Task 1.3 (downloaded with `yt-dlp`, converted with `ffmpeg` to 16 kHz mono WAV)
 
 **Amar Khattab**
 
@@ -127,7 +128,10 @@ To evaluate an alternative specialized model on the same dataset:
 ## 4. Tasks 1.2 & 1.3 — Vision & Speech
 
 - **Task 1.2 (Images / YOLO):** 10 images collected in `data/images/` (each with at least 3 distinct objects). Detection with YOLO, 3 attributes (`color`, `size`, `position`), and Python classes (`DetectedObject` + dynamically generated subclasses via `type()`) are being integrated into `src/vision/`.
-- **Task 1.3 (Speech / Whisper):** 5 Arabic audio tracks (30s–5min) prepared in `data/audio/`; conversion to 16 kHz mono and Whisper transcription are being integrated into `src/speech/`.
+- **Task 1.3 (Speech / Whisper):**
+  - **Audio preparation (Done):** 5 Arabic audio tracks saved in `data/audio/` as 16 kHz mono WAV (`track_01.wav` to `track_05.wav`). Sources: 4 YouTube Shorts (`ad5_zfgCeW0`, `xyN1bmmNWBM`, `FYlU99NzkjQ`, `0KpeDhGL-HE`) + a 2-minute segment (starting at `00:01:00`) from the long video `lDp9V9Y2TAI`.
+  - **Track durations:** `65.2s`, `78.5s`, `109.1s`, `82.4s`, `120.0s` (all within the 30s–5min requirement).
+  - **Whisper transcription:** `src/speech/` integration and transcription outputs (`outputs/transcripts/*.txt` and `outputs/transcripts.csv`) in progress on Google Colab.
 
 ## Setup & Running
 
@@ -153,13 +157,17 @@ python src/scraping/merge_clean.py
 python src/text/arabert_pipeline.py
 ```
 
-**Execution note:** Because downloading `torch` and Hugging Face weights locally was unstable due to slow internet, the heavy text inference was executed on Google Colab (T4 GPU) using the exact same `.py` modules from this repository, and the generated outputs were added back to the project.
+**Execution & Workflow note (VS Code vs Google Colab):**
+
+- **Local (VS Code / PowerShell):** downloading YouTube comments/audio and preprocessing media (`yt-dlp` with Deno + `curl_cffi` impersonation, `ffmpeg` conversion to 16 kHz mono WAV) was performed locally because local/residential connections avoid cloud IP bot checks.
+- **Google Colab (T4 GPU):** heavy fixed pretrained model inference (CAMeLBERT, and next Whisper/YOLO) was executed on Google Colab using the exact same `.py` modules from this repository, and the generated outputs were added back to the project.
 
 ## Model Versions & Reproducibility
 
 - Text models: `CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment`, `CAMeL-Lab/bert-base-arabic-camelbert-mix-ner`
 - Challenger model: `randsalem/arabic-sentiment-compass-arabert`
 - Fixed preprocessing, batch size, truncation length, and deterministic anonymization mapping by sorted `comment_id`
+- Audio preprocessing: 16 kHz mono WAV, 5 tracks (30s–5min)
 
 ## AI Assistance / Acknowledgments
 
