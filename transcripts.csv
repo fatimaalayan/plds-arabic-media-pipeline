@@ -1,0 +1,6 @@
+﻿track_id,duration_s,detected_language,model_size,processing_time_s
+track_01,60.0,ar,turbo,4.36
+track_02,60.0,ar,turbo,4.42
+track_03,109.12,ar,turbo,12.2
+track_04,82.41,ar,turbo,10.37
+track_05,120.0,ar,turbo,13.41
