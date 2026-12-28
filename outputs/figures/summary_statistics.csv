@@ -15,3 +15,6 @@ text,entities_PER_total,67.0
 text,entities_ORG_total,11.0
 bonus,agreement_pct,71.91
 bonus,disagreements_count,182.0
+vision,total_images,10.0
+vision,total_objects,14.0
+vision,avg_objects_per_image,1.4
