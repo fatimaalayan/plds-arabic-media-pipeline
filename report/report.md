@@ -1,96 +1,216 @@
-# Project 1 — Specialised Models Pipeline
+# Project 1 — Specialised Models Pipeline: Arabic YouTube Data Analysis
 
 **Course:** Programming Languages for Data Science (2026–2027)  
 **Instructor:** Dr. Hussein Hazimeh  
+**University:** Lebanese University  
 **Team:** Fatima Alayan, Amar Khattab  
-**Topic:** YouTube — Joe Hattab (Arabic/Lebanese content)
+**Project:** Project 1 — Specialised Models Pipeline (Text, Vision & Speech)  
+**Platform:** YouTube  
+**Topic:** Arabic/Lebanese Travel, Culture & Public Figures on YouTube (centered on Joe Hattab's travel/documentary content and related Arabic travel/cultural visuals)  
+**Repository:** https://github.com/fatimaalayan/plds-arabic-media-pipeline
+
+---
 
 ## 1. Introduction
 
-For this project we built a small pipeline that collects Arabic YouTube data and runs a specialised model on each type of media. We picked Joe Hattab's channel because the comments and speech are mostly Arabic with some English words mixed in, which is close to real Lebanese social media content. The instructor approved the platform and topic.
+This report documents our work on Project 1, where each type of social media data is processed by a specialised pre-trained model rather than one general-purpose system. We chose YouTube as our platform and focused on Arabic/Lebanese travel, culture, and public-figure content, mainly built around Joe Hattab's videos along with related Arabic travel/culture visuals for the image task. The platform and topic were approved by the instructor.
 
-The project has three parts: text (sentiment and named entities), images (object detection and three attributes per object), and speech (Whisper transcription). At the end we added an analysis step that summarises results and produces charts.
+The project covers three modalities:
+- **Text:** Arabic sentiment classification and Named Entity Recognition (NER) on YouTube comments.
+- **Images:** YOLO object detection with three computed attributes per detected object and Python object-oriented classes.
+- **Speech:** Arabic speech-to-text transcription using Whisper on 16 kHz mono audio tracks.
 
-## 2. Data collection
+In addition, we performed a bonus comparison between two Arabic sentiment models and built an evaluation module using Pandas and Matplotlib to consolidate statistics and visualise the results. All main pipeline stages are implemented as Python `.py` modules runnable from the command line.
 
-Comments were scraped with the Apify actor `streamers/youtube-comments-scraper` using the Python `apify-client`. We scraped 7 videos/shorts and got 1,750 raw comments. Filtering for comments with at least two Arabic letters left 657 comments. After removing duplicates, empty rows, URLs and emoji-only comments we kept 648 comments in `data/comments.csv`.
+---
 
-Cleaning (`src/scraping/merge_clean.py`) also applies light Arabic normalisation and replaces usernames with `user_001`, `user_002`, etc. so the dataset is anonymised.
+## 2. Data Acquisition and Cleaning
 
-For vision, 10 images were collected from the same channel. For speech, we prepared 5 audio tracks (4 shorts plus a 2-minute segment from a longer video) and converted them to 16 kHz mono WAV.
+### 2.1 Text data (YouTube comments)
 
-## 3. Method and architecture
+Comments were collected from Python using the `apify-client` library and the Apify actor `streamers/youtube-comments-scraper`.
 
-Text:
-- Sentiment: `CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment`
-- NER: `CAMeL-Lab/bert-base-arabic-camelbert-mix-ner`
-- `batch_size=16`, truncation enabled, max length 128 for sentiment and 512 for NER.
+- **Videos/Shorts scraped (7):** `ad5_zfgCeW0`, `xyN1bmmNWBM`, `0KpeDhGL-HE`, `FYlU99NzkjQ`, `gaBOhioWsqU`, `rT17w0nRkn8`, `lDp9V9Y2TAI`
+- **Raw comments:** 1,750
+- **Arabic comments (≥ 2 Arabic characters):** 657
+- **Final cleaned and anonymised dataset:** 648 comments (`data/comments.csv`)
 
-Vision:
-- YOLOv8 nano (`yolov8n.pt`)
-- For each detected object we compute three attributes in Python: dominant colour inside the bbox, size category (small / medium / large) from the box area ratio, and horizontal position (left / center / right).
-- Each detection is stored as a Python object (`DetectedObject`), and subclasses are generated dynamically with `type()`.
+Cleaning was handled by `src/scraping/merge_clean.py` with the following steps:
+- Deduplication by `comment_id` and by exact cleaned text.
+- Removal of empty comments, URLs, and emoji/punctuation-only entries.
+- Light Arabic normalisation: removing diacritics/tatweel and unifying common letter variants (`أ/إ/آ -> ا`, `ى -> ي`, `ة -> ه`).
+- Deterministic username anonymisation (`user_001`, `user_002`, ...).
+- Output schema: `comment_id, post_id, date, likes, text, user_id` (UTF-8-SIG).
 
-Speech:
-- `faster-whisper` with `large-v3-turbo`, `language="ar"`, `vad_filter=True`, on Google Colab T4 GPU.
+### 2.2 Image data
 
-Practical note: downloading comments/audio and preprocessing media was more reliable locally (VS Code + PowerShell with `yt-dlp`, Deno and `ffmpeg`) because YouTube sometimes blocks cloud IPs. Running the heavy fixed models (CAMeLBERT, YOLO, Whisper) was much faster on Colab T4. We used the same `.py` modules in both cases.
+Ten images were collected and prepared in `data/images/` (each JPEG, RGB, 360×640, verified with PIL; zero corrupted files). The images come from Arabic travel/culture and public-figure content on YouTube. The instructor confirmed that a single detected object per image is acceptable when fewer than three objects are visible, though the pipeline still keeps up to three objects per image whenever available.
+
+### 2.3 Audio data
+
+Five Arabic audio tracks were prepared in `data/audio/` as **16 kHz mono WAV** (`track_01.wav` to `track_05.wav`), using `yt-dlp` and `ffmpeg`:
+- Sources: 4 YouTube Shorts plus a 2-minute segment (starting at `00:01:00`) extracted from the long video `lDp9V9Y2TAI`.
+- Durations: `65.2s`, `78.5s`, `109.1s`, `82.4s`, `120.0s` — all within the required 30 s–5 min range.
+- Language: mainly Lebanese Arabic with occasional English code-switching (loanwords/brand names), which is typical of Lebanese YouTube content.
+
+---
+
+## 3. Method and Architecture
+
+The pipeline is split by modality:
+
+### 3.1 Text modelling (Task 1.1)
+
+- **Sentiment model:** `CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment`
+  - Dialect-pretrained Arabic BERT base, fine-tuned on Arabic tweet/dialect datasets; well suited to informal YouTube comments.
+- **NER model:** `CAMeL-Lab/bert-base-arabic-camelbert-mix-ner`
+  - Covers MSA, dialectal and classical Arabic; predicts `PER`, `LOC`, `ORG`, `MISC`. We avoided the dialect-only NER variant because it scored clearly lower on ANERcorp (74.1 vs 80.8 F1).
+- **Inference settings:** `batch_size=16`, `max_length=128` for sentiment, `max_length=512` for NER, truncation enabled, NER `aggregation_strategy="first"`. Diacritics/tatweel were removed before feeding text to the models.
+
+### 3.2 Vision modelling (Task 1.2)
+
+- **Model:** YOLOv8 nano (`yolov8n.pt`, Ultralytics).
+- **Processing:** For each image, YOLO predicts objects; we keep up to 3 detections per image sorted by confidence (with `conf=0.15`).
+- **Three attributes per object:** computed in Python inside `src/vision/yolo_pipeline.py`:
+  1. `color`: dominant color of the bounding-box crop, mapped to a readable color name using a small RGB reference palette.
+  2. `size`: `small` / `medium` / `large` based on the bounding-box area ratio relative to the image area (<5%, 5–15%, ≥15%).
+  3. `position`: `left` / `center` / `right` based on the horizontal centre of the box.
+- `confidence` and `bbox` are stored for each object but are not counted among the three required attributes.
+- **OOP design:** Each detection is an instance of the base dataclass `DetectedObject` (with `__repr__` and `to_dict()`). Per-label subclasses (e.g., `Person`, `Boat`, `Bench`) are generated dynamically using `type()` — which also fulfils the bonus requirement.
+
+### 3.3 Speech modelling (Task 1.3)
+
+- **Model:** Whisper via `faster-whisper` (`large-v3-turbo`), run on Google Colab T4 GPU with `language="ar"`, `beam_size=5`, `vad_filter=True`, `condition_on_previous_text=False`.
+- **Outputs:** one UTF-8 transcript file per track (`outputs/transcripts/<track_id>.txt`) and a metadata CSV (`outputs/transcripts.csv`) with columns `track_id, duration_s, detected_language, model_size, processing_time_s`.
+
+### 3.4 Evaluation and analysis (Task 9)
+
+`src/evaluation/analyze_results.py` reads the available outputs (text, bonus, vision, speech), computes consolidated statistics, and saves:
+- `outputs/figures/summary_statistics.csv`
+- Additional charts for sentiment confidence, entity-type distribution, vision attribute distributions, and audio durations.
+
+Missing modalities are skipped gracefully with warnings, making the module modular and reproducible as new outputs arrive.
+
+### 3.5 Practical workflow insight (VS Code vs. Google Colab)
+
+A practical lesson from this project was the split between local and cloud execution:
+- **Local (VS Code + PowerShell):** downloading YouTube comments/audio and media preprocessing was much more reliable locally using `yt-dlp` (with Deno JS runtime, `--remote-components ejs:github`, and Chrome impersonation) and `ffmpeg`. Cloud IPs (like Colab) often triggered YouTube bot checks.
+- **Google Colab (T4 GPU):** running heavy fixed pre-trained models (CAMeLBERT, YOLO, Whisper) was far faster and more stable on Colab using the exact same `.py` modules from the repository.
+
+---
 
 ## 4. Implementation
 
-All main steps are `.py` modules that can be run from the CLI:
+All core components are implemented as Python `.py` modules with type hints, logging, dataclasses, and `argparse` CLIs:
 
-- `src/scraping/scrape_youtube.py`
-- `src/scraping/merge_clean.py`
-- `src/text/arabert_pipeline.py`
-- `src/vision/yolo_pipeline.py`
-- `src/speech/whisper_pipeline.py`
-- `src/evaluation/analyze_results.py`
-- `run_pipeline.py` (CLI wrapper)
+- `src/scraping/scrape_youtube.py` — Apify YouTube comment scraper.
+- `src/scraping/merge_clean.py` — merging, cleaning, normalisation, anonymisation.
+- `src/text/arabert_pipeline.py` — CAMeLBERT sentiment + NER pipeline.
+- `src/vision/yolo_pipeline.py` — YOLO detection, 3 attributes, dynamic classes, JSON + annotated export.
+- `src/speech/whisper_pipeline.py` — faster-whisper pipeline for 16 kHz mono WAV files.
+- `src/evaluation/analyze_results.py` — Pandas/Matplotlib evaluation and figures.
+- `run_pipeline.py` — CLI wrapper to run stages (`clean`, `text`, `vision`, `speech`, `evaluation`, or `all`).
 
-The modules follow the same style: small classes/dataclasses, logging, type hints and simple `argparse` flags.
+---
 
 ## 5. Results
 
-Text (648 comments):
-- Positive: 346 (avg confidence 0.898)
-- Negative: 176 (avg confidence 0.829)
-- Neutral: 126 (avg confidence 0.731)
+### 5.1 Text (648 comments)
 
-Bonus comparison (CAMeLBERT-DA vs `randsalem/arabic-sentiment-compass-arabert`):
-- Agreement: 71.91% (466 / 648)
-- Disagreements: 182
-- CAMeLBERT was less positive than the challenger (346 vs 434) and more neutral (126 vs 89).
+| Sentiment | Count | Percentage | Avg. confidence |
+|---|---:|---:|---:|
+| Positive | 346 | 53.40% | 0.898 |
+| Negative | 176 | 27.16% | 0.829 |
+| Neutral | 126 | 19.44% | 0.731 |
 
-Vision:
-- 10 images processed, up to 3 objects per image (some images had fewer detections).
-- Main labels and colour/size/position distributions are in `outputs/figures/vision_*.png` and `outputs/figures/summary_statistics.csv`.
+**NER entity totals:** LOC: 319, MISC: 161, PER: 67, ORG: 11.
 
-Speech:
-- 5 tracks: 65.2s, 78.5s, 109.1s, 82.4s, 120.0s.
-- Transcripts are in `outputs/transcripts/`, metadata in `outputs/transcripts.csv`.
-- Language setting was fixed to Arabic (`language="ar"`). Since the audio is mainly Lebanese Arabic with some English words, some tokens appear in Latin script or as transliterations.
+**Outputs:**
+- `outputs/text_results.csv`
+- `outputs/figures/sentiment_distribution.png`
+- `outputs/figures/top_10_entities_per_type.csv`
+- `outputs/figures/top_entities_{PER,LOC,ORG,MISC}.png`
 
-Analysis:
-- `outputs/figures/summary_statistics.csv` plus charts for sentiment, entity types, vision attributes and audio durations.
+### 5.2 Bonus comparison (CAMeLBERT-DA vs. AraBERT challenger)
+
+We compared `CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment` against `randsalem/arabic-sentiment-compass-arabert` on the same 648 comments:
+- **Agreement rate:** 71.91% (466/648)
+- **Disagreements:** 182
+- **Distributions:**
+  - CAMeLBERT-DA: 346 positive / 176 negative / 126 neutral
+  - AraBERT challenger: 434 positive / 125 negative / 89 neutral
+
+The challenger model was noticeably more positive and produced fewer neutral labels. Disagreement examples mainly involved short, sarcastic, or dialectal/Arabizi comments. Outputs:
+- `outputs/text_results_arabert_challenger.csv`
+- `outputs/bonus_disagreements.csv`
+- `outputs/figures/bonus_sentiment_comparison.png`
+
+### 5.3 Vision (YOLO)
+
+- 10 images processed (`outputs/image_objects.json`), up to 3 objects per image (some images had 1–2 or 0 detections depending on threshold).
+- Objects include labels such as `person`, `boat`, `bench`, `vase`, `potted plant`, with computed attributes `color`, `size`, `position`.
+- Annotated images saved in `outputs/annotated/`.
+- Figures generated by Task 9: `vision_color_distribution.png`, `vision_size_distribution.png`, `vision_position_distribution.png`, `vision_label_distribution.png`.
+
+### 5.4 Speech (Whisper)
+
+- 5 tracks (65.2 s, 78.5 s, 109.1 s, 82.4 s, 120.0 s), 16 kHz mono WAV.
+- Transcribed with `faster-whisper` (`large-v3-turbo`) on Colab T4 GPU, `language="ar"`, `vad_filter=True`.
+- Outputs: `outputs/transcripts/track_01.txt` … `track_05.txt` and `outputs/transcripts.csv` with columns `track_id, duration_s, detected_language, model_size, processing_time_s`.
+- Because the audio mixes Lebanese Arabic with occasional English words, transcripts naturally contain some Latin-script tokens/transliterations.
+
+### 5.5 Analysis and charts (Task 9)
+
+- `outputs/figures/summary_statistics.csv` consolidates text, bonus, vision and speech metrics.
+- Additional charts saved in `outputs/figures/`.
+
+---
 
 ## 6. Limitations
 
-- Comments are short and informal; 22 comments contain Latin script/Arabizi, and sarcasm is hard for the sentiment model.
-- NER was trained mostly on MSA news, so dialectal names might be missed.
-- Some images have few detected objects, and one image had zero detections at the default confidence threshold.
-- Audio is mixed Arabic/English; Whisper forced to Arabic may keep some English words in Latin script.
-- The dataset is small (648 comments, 10 images, 5 audio clips), so the results are indicative.
+- **Informal text:** Comments are short, noisy, and sometimes sarcastic; 22 comments contain Latin script/Arabizi, which reduces sentiment confidence.
+- **NER domain shift:** The NER model was trained mainly on MSA news, so dialectal names/places may be missed.
+- **Vision detection limits:** Some images have few visible objects; one image had zero detections at the default threshold (0.15). The instructor allowed 1 object per image where needed, but object count still varies.
+- **Bilingual audio:** Audio is mainly Lebanese Arabic with English code-switching; forcing `language="ar"` can produce transliterations or leave Latin words as-is.
+- **Dataset size:** 648 comments, 10 images, and 5 audio tracks are enough for a course project but small for generalisable benchmarks.
 
-## 7. Team contributions
+---
 
-- **Fatima Alayan:** repo setup, scraping, cleaning/anonymisation, Task 1.1 (CAMeLBERT sentiment + NER), bonus comparison, audio download/preparation, final vision pipeline, Task 9 analysis/charts, Task 10 integration and report.
-- **Amar Khattab:** collected the 10 images, ran initial image cleaning and YOLO experiments (`imagecleaning.ipynb`, `Copy_of_yolomodel.ipynb`), contributed to workflow and documentation.
+## 7. Team Contributions
+
+- **Fatima Alayan:**
+  - Repository setup (`.gitignore`, `.env.example`, `requirements.txt`, Git workflow).
+  - Apify comment scraping (`src/scraping/scrape_youtube.py`) and cleaning/anonymisation (`src/scraping/merge_clean.py`).
+  - Task 1.1 CAMeLBERT sentiment + NER pipeline and outputs.
+  - Bonus comparison between CAMeLBERT-DA and AraBERT challenger.
+  - Audio download and preprocessing (5 tracks to 16 kHz mono WAV).
+  - Finalising the vision CLI pipeline (`src/vision/yolo_pipeline.py`), Task 9 evaluation module (`src/evaluation/analyze_results.py`), `run_pipeline.py`, and Task 10 integration/report/Notion documentation.
+- **Amar Khattab:**
+  - Collected and prepared the 10-image dataset (`data/images/`).
+  - Performed initial image cleaning and YOLO experiments (`imagecleaning.ipynb`, `Copy_of_yolomodel.ipynb`).
+  - Assisted with workflow, documentation, and audio/Whisper follow-up tasks.
+
+---
 
 ## 8. Reproducibility
 
-Model IDs and parameters are in `README.md` and the Notion Model Log. Commands are in `README.md` and `run_pipeline.py`. Random steps are deterministic (sorting by `comment_id`, fixed thresholds). API keys stay in `.env` and are not committed.
+- Python 3.12, dependencies in `requirements.txt`.
+- Main commands:
+  - `python src/scraping/scrape_youtube.py ...`
+  - `python src/scraping/merge_clean.py`
+  - `python src/text/arabert_pipeline.py`
+  - `python src/vision/yolo_pipeline.py --images-dir data/images --conf 0.15`
+  - `python src/speech/whisper_pipeline.py`
+  - `python src/evaluation/analyze_results.py`
+  - `python run_pipeline.py --stage all`
+- API keys stored in `.env` (never committed). Model IDs and parameters recorded in `README.md` and Notion Model Log.
+- Deterministic steps (sorting by `comment_id`, fixed thresholds, fixed anonymisation mapping).
 
-## 9. AI assistance
+---
 
-AI assistants (Claude and ChatGPT) were used for model comparison research, drafting some code and reviewing documentation. Data collection, execution and interpretation were done by the team, and each member can explain their part of the code.
+## 9. Acknowledgments and AI Assistance
+
+- Instructor approval for the YouTube platform and Arabic/Lebanese travel, culture & public-figure topic was confirmed on 2026-12-26.
+- AI assistants (Claude and ChatGPT) were used for model comparison research (CAMeLBERT vs AraBERT), drafting boilerplate code, and reviewing documentation.
+- The pipeline architecture, data collection, execution, validation, and interpretation of results were carried out by the team, and every member can explain the code and outputs.
+- Only public YouTube content was collected; all usernames were anonymised.
