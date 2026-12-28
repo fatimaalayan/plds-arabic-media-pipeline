@@ -6,3 +6,7 @@ torch
 transformers
 sentencepiece
 protobuf
+ultralytics
+Pillow
+numpy
+faster-whisper
