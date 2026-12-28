@@ -1,0 +1,233 @@
+[
+    {
+        "filename": "picture_09.jpg",
+        "objects": [
+            {
+                "label": "person",
+                "confidence": 0.8680297136306763,
+                "bbox": [
+                    227.92922973632812,
+                    62.818538665771484,
+                    350.5084533691406,
+                    172.40243530273438
+                ],
+                "color": "Black",
+                "size": "Medium",
+                "position": "Right"
+            },
+            {
+                "label": "boat",
+                "confidence": 0.5645137429237366,
+                "bbox": [
+                    308.12628173828125,
+                    509.0831298828125,
+                    360.0,
+                    579.0882568359375
+                ],
+                "color": "Other",
+                "size": "Small",
+                "position": "Right"
+            },
+            {
+                "label": "boat",
+                "confidence": 0.3734104633331299,
+                "bbox": [
+                    0.7178688049316406,
+                    314.34161376953125,
+                    123.2037353515625,
+                    470.22760009765625
+                ],
+                "color": "Other",
+                "size": "Medium",
+                "position": "Left"
+            }
+        ]
+    },
+    {
+        "filename": "picture_38.jpg",
+        "objects": [
+            {
+                "label": "boat",
+                "confidence": 0.7466884851455688,
+                "bbox": [
+                    191.36984252929688,
+                    187.30181884765625,
+                    232.18179321289062,
+                    240.9254150390625
+                ],
+                "color": "Other",
+                "size": "Small",
+                "position": "Center"
+            }
+        ]
+    },
+    {
+        "filename": "picture_33.jpg",
+        "objects": [
+            {
+                "label": "person",
+                "confidence": 0.954539954662323,
+                "bbox": [
+                    158.10650634765625,
+                    274.5277099609375,
+                    360.0,
+                    638.6304931640625
+                ],
+                "color": "Other",
+                "size": "Large",
+                "position": "Right"
+            }
+        ]
+    },
+    {
+        "filename": "picture_13.jpg",
+        "objects": [
+            {
+                "label": "person",
+                "confidence": 0.525204598903656,
+                "bbox": [
+                    273.4316711425781,
+                    234.51239013671875,
+                    286.1631774902344,
+                    272.4730529785156
+                ],
+                "color": "Black",
+                "size": "Small",
+                "position": "Right"
+            },
+            {
+                "label": "person",
+                "confidence": 0.39123648405075073,
+                "bbox": [
+                    296.2743225097656,
+                    383.9229431152344,
+                    359.5901184082031,
+                    480.2320251464844
+                ],
+                "color": "Black",
+                "size": "Small",
+                "position": "Right"
+            },
+            {
+                "label": "potted plant",
+                "confidence": 0.2710115909576416,
+                "bbox": [
+                    260.239501953125,
+                    278.9388427734375,
+                    303.6885986328125,
+                    310.03289794921875
+                ],
+                "color": "Black",
+                "size": "Small",
+                "position": "Right"
+            }
+        ]
+    },
+    {
+        "filename": "picture_39.jpg",
+        "objects": [
+            {
+                "label": "person",
+                "confidence": 0.8008942008018494,
+                "bbox": [
+                    56.412803649902344,
+                    104.0618896484375,
+                    205.15536499023438,
+                    241.66073608398438
+                ],
+                "color": "Black",
+                "size": "Medium",
+                "position": "Center"
+            },
+            {
+                "label": "bird",
+                "confidence": 0.6680029034614563,
+                "bbox": [
+                    0.91961669921875,
+                    384.00604248046875,
+                    357.70135498046875,
+                    530.5527954101562
+                ],
+                "color": "Black",
+                "size": "Large",
+                "position": "Center"
+            }
+        ]
+    },
+    {
+        "filename": "picture_17.jpg",
+        "objects": [
+            {
+                "label": "person",
+                "confidence": 0.4606773257255554,
+                "bbox": [
+                    0.8205947875976562,
+                    225.647216796875,
+                    238.02017211914062,
+                    638.1118774414062
+                ],
+                "color": "Black",
+                "size": "Large",
+                "position": "Left"
+            }
+        ]
+    },
+    {
+        "filename": "picture_16.jpg",
+        "objects": [
+            {
+                "label": "boat",
+                "confidence": 0.8427861332893372,
+                "bbox": [
+                    60.949562072753906,
+                    195.29702758789062,
+                    258.9567565917969,
+                    463.0043029785156
+                ],
+                "color": "Black",
+                "size": "Large",
+                "position": "Center"
+            }
+        ]
+    },
+    {
+        "filename": "picture_10.jpg",
+        "objects": [
+            {
+                "label": "bench",
+                "confidence": 0.5966723561286926,
+                "bbox": [
+                    0.0,
+                    496.1034240722656,
+                    191.59494018554688,
+                    639.5643310546875
+                ],
+                "color": "Other",
+                "size": "Medium",
+                "position": "Left"
+            }
+        ]
+    },
+    {
+        "filename": "picture_20.jpg",
+        "objects": [
+            {
+                "label": "vase",
+                "confidence": 0.3279248774051666,
+                "bbox": [
+                    157.0943603515625,
+                    220.9688720703125,
+                    223.69369506835938,
+                    518.314697265625
+                ],
+                "color": "Other",
+                "size": "Medium",
+                "position": "Center"
+            }
+        ]
+    },
+    {
+        "filename": "picture_08.jpg",
+        "objects": []
+    }
+]
