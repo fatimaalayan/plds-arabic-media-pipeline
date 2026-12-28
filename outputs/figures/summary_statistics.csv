@@ -1,0 +1,17 @@
+﻿section,metric,value
+text,total_comments,648.0
+text,sentiment_positive_count,346.0
+text,sentiment_positive_pct,53.4
+text,sentiment_negative_count,176.0
+text,sentiment_negative_pct,27.16
+text,sentiment_neutral_count,126.0
+text,sentiment_neutral_pct,19.44
+text,avg_confidence_negative,0.8291
+text,avg_confidence_neutral,0.7315
+text,avg_confidence_positive,0.8979
+text,entities_MISC_total,161.0
+text,entities_LOC_total,319.0
+text,entities_PER_total,67.0
+text,entities_ORG_total,11.0
+bonus,agreement_pct,71.91
+bonus,disagreements_count,182.0
