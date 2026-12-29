@@ -18,3 +18,8 @@ bonus,disagreements_count,182.0
 vision,total_images,10.0
 vision,total_objects,14.0
 vision,avg_objects_per_image,1.4
+speech,total_tracks,5.0
+speech,total_duration_s,397.41
+speech,avg_duration_s,79.48
+speech,avg_words_per_transcript,128.8
+speech,avg_chars_per_transcript,735.4
